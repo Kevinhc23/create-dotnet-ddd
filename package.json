@@ -1,0 +1,21 @@
+{
+  "name": "create-dotnet-ddd",
+  "version": "0.1.0",
+  "description": "Interactive .NET 10 DDD scaffolder",
+  "type": "module",
+  "bin": {
+    "create-dotnet-ddd": "bin/index.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/index.js",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
