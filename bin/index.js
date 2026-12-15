@@ -43,7 +43,7 @@ async function select(question, choices) {
   });
 }
 const opt = (label,value=label) => ({label,value});
-const validName = v=>/^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*|-[A-Za-z0-9]+)*$/.test(v) && !v.split('.').some(x=>['class','namespace','public','internal','string','int','void','event','base','new','object','using','return','record','struct','interface','static','private','protected','null','true','false','var','async','await','Product','Money','Guard','Program','System','Microsoft'].includes(x));
+const validName = v=>/^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*|-[A-Za-z0-9]+)*$/.test(v) && !v.split('.').some(x=>['class','namespace','public','internal','string','int','void','event','base','new','object','using','return','record','struct','interface','static','private','protected','null','true','false','var','async','await','Product','Money','Guard','Program','System','Microsoft','MediatR'].includes(x));
 const validRepo = v=>/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v)&&!existsSync(resolve(v));
 const yesNo = [opt('Sí','yes'),opt('No','no')];
 async function main(){
@@ -52,11 +52,12 @@ async function main(){
   const name=await ask('Nombre de la solución',validName,'Debe empezar por letra; usa letras, números, puntos o guiones.');
   const repo=await ask('Carpeta del repositorio',validRepo,'Usa letras, números, puntos, guiones o _, y una carpeta que no exista.',name);
   const database=await select('Base de datos',[opt('PostgreSQL','postgres'),opt('SQL Server','sqlserver'),opt('Ninguna (en memoria)','none')]);
+  const mediatr=await select('MediatR (CQRS)',[opt('No','no'),opt('Sí','yes')]);
   const pipeline=await select('CI/CD',[opt('Azure DevOps','azure'),opt('GitHub Actions','github'),opt('Ninguno','none')]);
   const docker=await select('Docker y Compose',yesNo);
   const open=await select('Abrir VS Code al terminar',yesNo);
   console.log(`\nGenerando ${name} en ${repo}...\n`);
-  const result=spawnSync('bash',[fileURLToPath(new URL('./generate.sh',import.meta.url)),name,repo,pipeline,docker,open,database],{stdio:'inherit'});
+  const result=spawnSync('bash',[fileURLToPath(new URL('./generate.sh',import.meta.url)),name,repo,pipeline,docker,open,database,mediatr],{stdio:'inherit'});
   if(result.error) throw result.error;
   if(result.status!==0) throw new Error('Generación incompleta. Revisa los mensajes anteriores; no se elimina la carpeta generada.');
 }

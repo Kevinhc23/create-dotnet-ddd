@@ -1,4 +1,3 @@
-using __CODE__.Application.Services;
 using __CODE__.Domain.Common;
 using Xunit;
 
@@ -16,7 +15,7 @@ public class DependencyTests
     [Fact]
     public void Application_DoesNotReferenceInfrastructureOrApi()
     {
-        var references = typeof(ProductService).Assembly.GetReferencedAssemblies();
+        var references = typeof(__CODE__.Application.DependencyInjection).Assembly.GetReferencedAssemblies();
         Assert.DoesNotContain(references, r => r.Name is "__CODE__.Infrastructure" or "__CODE__.Api");
     }
 }

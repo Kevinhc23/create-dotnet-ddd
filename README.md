@@ -12,6 +12,7 @@ Escribe el nombre de la solución (por ejemplo `FlagCore`, `Acme.Billing` o `mt-
 | Pregunta | Opciones |
 |---|---|
 | Base de datos | PostgreSQL, SQL Server, Ninguna (en memoria) |
+| MediatR (CQRS) | No (servicios de aplicación), Sí (comandos y consultas; versión 12.5.0, Apache 2.0) |
 | CI/CD | Azure DevOps, GitHub Actions, Ninguno |
 | Docker y Compose | Sí, No |
 | Abrir VS Code al terminar | Sí, No |
@@ -19,12 +20,12 @@ Escribe el nombre de la solución (por ejemplo `FlagCore`, `Acme.Billing` o `mt-
 ## Qué genera
 
 - Cuatro capas (Domain, Application, Infrastructure, Api) y cuatro proyectos de pruebas, con Central Package Management.
-- Un recurso de ejemplo, `Product`, con CRUD completo: entidad, value object, evento, repositorio, DTOs, servicio y endpoints.
+- Un recurso de ejemplo, `Product`, con CRUD completo: entidad, value object, evento, repositorio, DTOs, servicio o comandos y consultas, y endpoints.
 - Swagger (`/swagger`), OpenAPI (`/openapi/v1.json`), health (`/health`) y errores en formato ProblemDetails.
 - Funciona en memoria sin instalar ninguna base de datos. Con PostgreSQL o SQL Server añade EF Core, la migración inicial y el servicio en Compose; se activa con `Persistence:UseInMemory=false`.
 
 El proyecto generado incluye su propio README con la nomenclatura y los comandos. CI no despliega. No hay autenticación ni publicación de eventos de dominio. No sobrescribe repositorios existentes; si falla, deja los archivos para diagnóstico.
 
-El código C# generado está en `bin/templates/`: `common/` siempre, más `memory/` o `database/`. `__CODE__` se sustituye por el nombre del proyecto.
+El código C# generado está en `bin/templates/`: `common/` siempre, más `memory/` o `database/`, y `services/` o `mediatr/`. `__CODE__` se sustituye por el nombre del proyecto.
 
 Para publicar: verifica disponibilidad del nombre, `npm login`, `npm publish --access public`. Después: `npm create dotnet-ddd@latest`.

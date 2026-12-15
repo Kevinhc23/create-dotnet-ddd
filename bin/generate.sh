@@ -11,6 +11,8 @@ PIPELINE=${3:-azure}
 DOCKER=${4:-yes}
 OPEN=${5:-yes}
 DATABASE=${6:-none}
+MEDIATR=${7:-no}
+[[ "$MEDIATR" =~ ^(yes|no)$ ]] || { echo 'MediatR: yes o no.' >&2; exit 1; }
 [[ "$DATABASE" =~ ^(none|postgres|sqlserver)$ ]] || { echo 'Base de datos no válida: none, postgres o sqlserver.' >&2; exit 1; }
 [[ "$NAME" =~ ^[A-Za-z][A-Za-z0-9]*([.][A-Za-z][A-Za-z0-9]*|-[A-Za-z0-9]+)*$ ]] || exit 1
 [[ "$REPO" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || exit 1
@@ -23,6 +25,16 @@ DB_NAME=$(printf '%s' "$CODE" | tr '[:upper:].' '[:lower:]_')
 DB_PASSWORD_LOCAL='Local_dev_123!'
 COMPOSE_PASSWORD='${DB_PASSWORD:-Local_dev_123!}'
 VARIANT=memory; USE_PROVIDER=''
+if [[ "$MEDIATR" == yes ]]; then
+  APP_VARIANT=mediatr; APP_DIR=Features
+  APP_FOLDERS='`DTOs`, `Features` (comandos y consultas), `Common` (excepciones, mapeos, behaviors)'
+  APP_NAMING='| Comando | `CreateProductCommand` y `CreateProductCommandHandler` |
+| Consulta | `GetProductByIdQuery` y `GetProductByIdQueryHandler` |'
+else
+  APP_VARIANT=services; APP_DIR=Services
+  APP_FOLDERS='`DTOs`, `Services`, `Common` (excepciones y mapeos)'
+  APP_NAMING='| Servicio | `IProductService` y `ProductService` |'
+fi
 case "$DATABASE" in
   postgres)
     VARIANT=database
@@ -74,6 +86,11 @@ add_package "src/$CODE.Infrastructure" Microsoft.Extensions.DependencyInjection.
 add_package "src/$CODE.Infrastructure" Microsoft.Extensions.Configuration.Abstractions
 add_package "src/$CODE.Api" Swashbuckle.AspNetCore.SwaggerUI '10.*'
 add_package "tests/$CODE.IntegrationTests" Microsoft.AspNetCore.Mvc.Testing
+if [[ "$MEDIATR" == yes ]]; then
+  # 12.5.0 es la última versión con licencia Apache 2.0; las posteriores usan licencia comercial.
+  add_package "src/$CODE.Application" MediatR 12.5.0
+  add_package "src/$CODE.Application" Microsoft.Extensions.Logging.Abstractions
+fi
 if [[ "$DATABASE" != none ]]; then
   add_package "src/$CODE.Infrastructure" "$PROVIDER"
   add_package "src/$CODE.Infrastructure" Microsoft.EntityFrameworkCore.Relational
@@ -85,17 +102,17 @@ find src -name Class1.cs -delete
 find tests -name UnitTest1.cs -delete
 find src -name '*.http' -delete
 for DIR in Entities ValueObjects Events Exceptions Repositories Common/Guards Services; do mkdir -p "src/$CODE.Domain/$DIR"; done
-for DIR in DTOs Services Common; do mkdir -p "src/$CODE.Application/$DIR"; done
+for DIR in DTOs "$APP_DIR" Common; do mkdir -p "src/$CODE.Application/$DIR"; done
 for DIR in Persistence/Configurations Persistence/Repositories Persistence/Migrations Security Caching Services; do mkdir -p "src/$CODE.Infrastructure/$DIR"; done
 for DIR in Endpoints Middlewares Extensions; do mkdir -p "src/$CODE.Api/$DIR"; done
 
 echo 'Copiando el código base...'
-python3 - "$TEMPLATES" "$CODE" "$USE_PROVIDER" "$VARIANT" <<'PY'
+python3 - "$TEMPLATES" "$CODE" "$USE_PROVIDER" "$VARIANT" "$APP_VARIANT" <<'PY'
 import sys
 from pathlib import Path
-templates, code, use_provider, variant = Path(sys.argv[1]), *sys.argv[2:]
+templates, code, use_provider, *variants = Path(sys.argv[1]), *sys.argv[2:]
 # plantilla src/Domain/X.cs -> src/<CODE>.Domain/X.cs
-for layer in ('common', variant):
+for layer in ('common', *variants):
     for source in sorted((templates / layer).rglob('*.cs')):
         area, project, *rest = source.relative_to(templates / layer).parts
         target = Path(area, f'{code}.{project}', *rest)
@@ -381,7 +398,7 @@ Pruebas: \`dotnet test\`. Docker (si se incluyó): \`docker compose up --build\`
 | Proyecto | Contenido |
 |---|---|
 | \`$CODE.Domain\` | \`Entities\`, \`ValueObjects\`, \`Events\`, \`Exceptions\`, \`Repositories\` (interfaces), \`Common/Guards\` |
-| \`$CODE.Application\` | \`DTOs\`, \`Services\`, \`Common\` (excepciones y mapeos) |
+| \`$CODE.Application\` | $APP_FOLDERS |
 | \`$CODE.Infrastructure\` | \`Persistence\` (repositorios y, con base de datos, configuraciones y migraciones) |
 | \`$CODE.Api\` | \`Endpoints\`, \`Middlewares\`, \`Extensions\` |
 
@@ -395,7 +412,7 @@ Dependencias: Api → Application e Infrastructure; Infrastructure → Applicati
 | Interfaz de repositorio | \`IProductRepository\` (en Domain) |
 | Repositorio | \`InMemoryProductRepository\`, \`EfProductRepository\` |
 | DTOs | \`ProductDto\`, \`CreateProductRequest\`, \`UpdateProductRequest\` |
-| Servicio | \`IProductService\` y \`ProductService\` |
+$APP_NAMING
 | Endpoints | \`ProductEndpoints\` |
 
 \`Product\` es un ejemplo: cópialo para tu primera entidad y bórralo cuando no lo necesites. Los eventos de dominio se registran en la entidad, pero nada los publica todavía.
