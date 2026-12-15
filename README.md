@@ -1,33 +1,112 @@
 # create-dotnet-ddd
 
-Generador interactivo de APIs .NET 10 con DDD y Clean Architecture.
+Genera una API .NET 10 con **DDD y Clean Architecture**: por capas, con un CRUD de ejemplo, Swagger y pruebas. Arranca sin instalar ninguna base de datos.
 
 ```sh
 npm create dotnet-ddd@latest
 ```
 
-Requisitos: macOS o Linux, Node 22+, Bash, Python 3.9+ y el SDK estable de .NET 10. Git, Docker y VS Code son opcionales. La primera generación necesita conexión a internet para descargar los paquetes NuGet.
+```text
+Nombre de la solución: mi-app
+Carpeta del repositorio (Enter = mi-app):
+Base de datos
+❯ PostgreSQL
+  SQL Server
+  Ninguna (en memoria)
+```
 
-## Preguntas
+Al terminar:
 
-Escribe el nombre de la solución (por ejemplo `FlagCore`, `Acme.Billing` o `mt-mkt-forms-be`) y la carpeta del repositorio (Enter usa el nombre de la solución); elige el resto con flechas y Enter. Con guiones, el archivo `.sln` conserva el nombre y los proyectos y namespaces usan PascalCase (`MtMktFormsBe`).
+```sh
+cd mi-app
+dotnet run --project src/MiApp.Api
+```
+
+Abre http://localhost:5080/swagger y prueba la API.
+
+## Requisitos
+
+- macOS o Linux
+- Node.js 22 o superior
+- SDK estable de .NET 10
+- Python 3.9 o superior y Bash
+- Opcionales: Git, Docker y VS Code
+
+La primera generación necesita internet para descargar los paquetes NuGet.
+
+## Opciones
+
+Escribes el nombre de la solución y la carpeta; lo demás se elige con las flechas y Enter.
 
 | Pregunta | Opciones |
 |---|---|
 | Base de datos | PostgreSQL, SQL Server, Ninguna (en memoria) |
-| MediatR (CQRS) | No (servicios de aplicación), Sí (comandos y consultas; versión 12.5.0, Apache 2.0) |
+| MediatR (CQRS) | No: servicios de aplicación. Sí: comandos y consultas |
 | CI/CD | Azure DevOps, GitHub Actions, Ninguno |
 | Docker y Compose | Sí, No |
 | Abrir VS Code al terminar | Sí, No |
 
+El nombre admite puntos y guiones. Con guiones, el archivo `.sln` conserva el nombre y el código usa PascalCase: `mi-app` genera `mi-app.sln` y `MiApp.Domain`.
+
 ## Qué genera
 
-- Cuatro capas (Domain, Application, Infrastructure, Api) y cuatro proyectos de pruebas, con Central Package Management.
-- Un recurso de ejemplo, `Product`, con CRUD completo: entidad, value object, evento, repositorio, DTOs, servicio o comandos y consultas, y endpoints.
-- Swagger (`/swagger`), OpenAPI (`/openapi/v1.json`), health (`/health`) y errores en formato ProblemDetails.
-- Funciona en memoria sin instalar ninguna base de datos. Con PostgreSQL o SQL Server añade EF Core, la migración inicial y el servicio en Compose; se activa con `Persistence:UseInMemory=false`.
+```text
+mi-app/
+├── mi-app.sln
+├── src/
+│   ├── MiApp.Domain/           Entities, ValueObjects, Events, Exceptions, Repositories, Common/Guards
+│   ├── MiApp.Application/      DTOs, Common y Services (o Features con MediatR)
+│   ├── MiApp.Infrastructure/   Persistence
+│   └── MiApp.Api/              Endpoints, Middlewares, Extensions
+└── tests/
+    ├── MiApp.Domain.UnitTests/
+    ├── MiApp.Application.UnitTests/
+    ├── MiApp.IntegrationTests/
+    └── MiApp.ArchitectureTests/
+```
 
-El proyecto generado incluye su propio README con la nomenclatura y los comandos. CI no despliega. No hay autenticación ni publicación de eventos de dominio. No sobrescribe repositorios existentes; si falla, deja los archivos para diagnóstico.
+Las dependencias apuntan hacia dentro: Api → Application e Infrastructure, Infrastructure → Application → Domain. Las pruebas de arquitectura comprueban que Domain y Application no dependan de las capas exteriores.
+
+Además incluye Central Package Management, errores en formato ProblemDetails y un README propio con la nomenclatura.
+
+## API de ejemplo
+
+`Product` recorre las cuatro capas. Cópialo para tu primera entidad y bórralo cuando no lo necesites.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/products` | Lista los productos |
+| `GET` | `/api/products/{id}` | Consulta uno |
+| `POST` | `/api/products` | Crea |
+| `PUT` | `/api/products/{id}` | Actualiza |
+| `DELETE` | `/api/products/{id}` | Elimina |
+| `GET` | `/health` | Estado de la API |
+
+```sh
+curl -X POST http://localhost:5080/api/products \
+  -H 'content-type: application/json' \
+  -d '{"name":"Teclado","price":10.5,"currency":"USD"}'
+```
+
+Swagger (`/swagger`) y el documento OpenAPI (`/openapi/v1.json`) se publican solo en el entorno Development.
+
+## Base de datos
+
+Por defecto los datos se guardan en memoria y se pierden al reiniciar, también si elegiste PostgreSQL o SQL Server.
+
+Con una base de datos se añaden EF Core, la migración inicial y, si incluyes Docker, el servicio en Compose:
+
+- `docker compose up --build` levanta la API y la base; la API queda en http://localhost:8080.
+- Para usar la base con `dotnet run`, ejecuta `docker compose up -d db` y pon `Persistence:UseInMemory` en `false` en `appsettings.Development.json`.
+- Si el puerto de la base está ocupado, usa la variable `DB_PORT` y ajusta la cadena de conexión.
+
+Las contraseñas incluidas son solo para desarrollo local.
+
+## Lo que no incluye
+
+Autenticación, publicación de los eventos de dominio ni despliegue: los pipelines compilan y prueban.
+
+El generador no sobrescribe carpetas existentes. Si algo falla, deja los archivos para que puedas revisarlos.
 
 ## Desarrollo
 
@@ -40,4 +119,4 @@ El código C# generado está en `bin/templates/`: `common/` siempre, más `memor
 
 ## Licencia
 
-MIT. Los proyectos generados dependen de paquetes de terceros con sus propias licencias; con PostgreSQL o SQL Server, Docker descarga además las imágenes oficiales (la de SQL Server implica aceptar el EULA de Microsoft).
+MIT. Los proyectos generados dependen de paquetes de terceros con sus propias licencias. MediatR se fija en la versión 12.5.0 (Apache 2.0), porque las posteriores usan licencia comercial. La imagen de SQL Server implica aceptar el EULA de Microsoft.

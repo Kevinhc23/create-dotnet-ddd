@@ -1,6 +1,6 @@
 {
   "name": "create-dotnet-ddd",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generador interactivo de proyectos .NET 10 con DDD y Clean Architecture",
   "type": "module",
   "bin": {
@@ -31,5 +31,13 @@
   "os": [
     "darwin",
     "linux"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kevinhc23/create-dotnet-ddd.git"
+  },
+  "homepage": "https://github.com/Kevinhc23/create-dotnet-ddd#readme",
+  "bugs": {
+    "url": "https://github.com/Kevinhc23/create-dotnet-ddd/issues"
+  }
 }
