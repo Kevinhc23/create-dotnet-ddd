@@ -1,11 +1,14 @@
 # create-dotnet-ddd
 
-CLI interactivo para macOS/Linux. Requiere Node 22+, Bash, Python 3.9+, .NET 10 SDK estable; Git y VS Code opcionales. Sin dependencias npm externas.
+Generador interactivo de APIs .NET 10 con DDD y Clean Architecture.
 
 ```sh
-npm link
-create-dotnet-ddd
+npm create dotnet-ddd@latest
 ```
+
+Requisitos: macOS o Linux, Node 22+, Bash, Python 3.9+ y el SDK estable de .NET 10. Git, Docker y VS Code son opcionales. La primera generación necesita conexión a internet para descargar los paquetes NuGet.
+
+## Preguntas
 
 Escribe el nombre de la solución (por ejemplo `FlagCore`, `Acme.Billing` o `mt-mkt-forms-be`) y la carpeta del repositorio (Enter usa el nombre de la solución); elige el resto con flechas y Enter. Con guiones, el archivo `.sln` conserva el nombre y los proyectos y namespaces usan PascalCase (`MtMktFormsBe`).
 
@@ -26,6 +29,15 @@ Escribe el nombre de la solución (por ejemplo `FlagCore`, `Acme.Billing` o `mt-
 
 El proyecto generado incluye su propio README con la nomenclatura y los comandos. CI no despliega. No hay autenticación ni publicación de eventos de dominio. No sobrescribe repositorios existentes; si falla, deja los archivos para diagnóstico.
 
+## Desarrollo
+
+```sh
+npm link            # usa la copia local como create-dotnet-ddd
+npm pack --dry-run  # revisa qué se publicaría
+```
+
 El código C# generado está en `bin/templates/`: `common/` siempre, más `memory/` o `database/`, y `services/` o `mediatr/`. `__CODE__` se sustituye por el nombre del proyecto.
 
-Para publicar: verifica disponibilidad del nombre, `npm login`, `npm publish --access public`. Después: `npm create dotnet-ddd@latest`.
+## Licencia
+
+MIT. Los proyectos generados dependen de paquetes de terceros con sus propias licencias; con PostgreSQL o SQL Server, Docker descarga además las imágenes oficiales (la de SQL Server implica aceptar el EULA de Microsoft).

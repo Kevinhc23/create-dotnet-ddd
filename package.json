@@ -1,7 +1,7 @@
 {
   "name": "create-dotnet-ddd",
   "version": "0.1.0",
-  "description": "Interactive .NET 10 DDD scaffolder",
+  "description": "Generador interactivo de proyectos .NET 10 con DDD y Clean Architecture",
   "type": "module",
   "bin": {
     "create-dotnet-ddd": "bin/index.js"
@@ -14,8 +14,22 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node bin/index.js",
-    "test": "node --test"
+    "start": "node bin/index.js"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "keywords": [
+    "dotnet",
+    "csharp",
+    "ddd",
+    "clean-architecture",
+    "scaffolding",
+    "generator",
+    "aspnetcore",
+    "mediatr",
+    "ef-core"
+  ],
+  "os": [
+    "darwin",
+    "linux"
+  ]
 }
