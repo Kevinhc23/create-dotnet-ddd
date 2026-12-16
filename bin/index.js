@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseArgs, buildConfig, missingQuestions, validName } from './modes.js';
 function requireTTY() {
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('Ejecuta el generador en una terminal interactiva.');
 }
@@ -43,21 +44,58 @@ async function select(question, choices) {
   });
 }
 const opt = (label,value=label) => ({label,value});
-const validName = v=>/^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*|-[A-Za-z0-9]+)*$/.test(v) && !v.split('.').some(x=>['class','namespace','public','internal','string','int','void','event','base','new','object','using','return','record','struct','interface','static','private','protected','null','true','false','var','async','await','Product','Money','Guard','Program','System','Microsoft','MediatR'].includes(x));
-const validRepo = v=>/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v)&&!existsSync(resolve(v));
 const yesNo = [opt('Sí','yes'),opt('No','no')];
+const MODE_CHOICES = [
+  opt('Sencillo      capas DDD, en memoria, sin Docker ni CI','simple'),
+  opt('Completo      PostgreSQL, MediatR, Docker y GitHub Actions','full'),
+  opt('Personalizado eliges cada opción','custom'),
+];
+const QUESTIONS = {
+  database: ['Base de datos',[opt('PostgreSQL','postgres'),opt('SQL Server','sqlserver'),opt('Ninguna (en memoria)','none')]],
+  mediatr: ['MediatR (CQRS)',[opt('No','no'),opt('Sí','yes')]],
+  pipeline: ['CI/CD',[opt('Azure DevOps','azure'),opt('GitHub Actions','github'),opt('Ninguno','none')]],
+  docker: ['Docker y Compose',yesNo],
+  open: ['Abrir VS Code al terminar',yesNo],
+};
+const HELP = `create-dotnet-ddd — generador interactivo de proyectos .NET 10 con DDD.
+
+Uso: create-dotnet-ddd [nombre] [opciones]
+
+Modos (--mode=):
+  simple   Capas DDD, en memoria, sin Docker ni CI
+  full     PostgreSQL, MediatR, Docker y GitHub Actions
+  custom   Eliges cada opción (se pregunta una a una)
+
+Opciones (todas con la forma --opción=valor):
+  --db=none|postgres|sqlserver   --mediatr=yes|no   --ci=azure|github|none
+  --docker=yes|no                --open=yes|no
+  --yes       No preguntar: lo que falte usa los valores base
+  --dry-run   Muestra la configuración y no genera nada
+  --help      Muestra esta ayuda
+
+La carpeta del proyecto se llama igual que el nombre.
+Requiere Bash, Python 3.9+, SDK .NET 10 y Node 22+.`;
+const taken = v => existsSync(resolve(v));
 async function main(){
-  if(process.argv.includes('--help')) { console.log('create-dotnet-ddd — generador interactivo .NET 10. Requiere Bash, Python 3.9+, SDK .NET 10 y Node 22+.'); return; }
-  console.log('\n\x1b[36mCreate .NET DDD\x1b[0m — usa ↑ ↓ y Enter\n');
-  const name=await ask('Nombre de la solución',validName,'Debe empezar por letra; usa letras, números, puntos o guiones.');
-  const repo=await ask('Carpeta del repositorio',validRepo,'Usa letras, números, puntos, guiones o _, y una carpeta que no exista.',name);
-  const database=await select('Base de datos',[opt('PostgreSQL','postgres'),opt('SQL Server','sqlserver'),opt('Ninguna (en memoria)','none')]);
-  const mediatr=await select('MediatR (CQRS)',[opt('No','no'),opt('Sí','yes')]);
-  const pipeline=await select('CI/CD',[opt('Azure DevOps','azure'),opt('GitHub Actions','github'),opt('Ninguno','none')]);
-  const docker=await select('Docker y Compose',yesNo);
-  const open=await select('Abrir VS Code al terminar',yesNo);
-  console.log(`\nGenerando ${name} en ${repo}...\n`);
-  const result=spawnSync('bash',[fileURLToPath(new URL('./generate.sh',import.meta.url)),name,repo,pipeline,docker,open,database,mediatr],{stdio:'inherit'});
+  const parsed=parseArgs(process.argv.slice(2));
+  if(parsed.help) { console.log(HELP); return; }
+  const interactive=Boolean(stdin.isTTY&&stdout.isTTY);
+  if(interactive&&!parsed.dryRun) console.log('\n\x1b[36mCreate .NET DDD\x1b[0m — usa ↑ ↓ y Enter\n');
+  if(parsed.name===undefined){
+    if(!interactive&&parsed.yes) throw new Error('Indica el nombre de la solución.');
+    parsed.name=await ask('Nombre de la solución',v=>validName(v)&&!taken(v),'Debe empezar por letra; usa letras, números, puntos o guiones, y una carpeta que no exista.');
+  } else {
+    buildConfig(parsed);
+    if(taken(parsed.name)) throw new Error(`La carpeta ${parsed.name} ya existe.`);
+  }
+  if(!parsed.mode&&!parsed.yes) parsed.mode=await select('Modo',MODE_CHOICES);
+  if((parsed.mode??'custom')==='custom'&&!parsed.yes){
+    for(const key of missingQuestions(parsed)) parsed.options[key]=await select(...QUESTIONS[key]);
+  }
+  const config=buildConfig(parsed);
+  if(parsed.dryRun) { console.log(JSON.stringify(config)); return; }
+  console.log(`\nGenerando ${config.name}...\n`);
+  const result=spawnSync('bash',[fileURLToPath(new URL('./generate.sh',import.meta.url)),config.name,config.name,config.pipeline,config.docker,config.open,config.database,config.mediatr,config.architecture,config.mode],{stdio:'inherit'});
   if(result.error) throw result.error;
   if(result.status!==0) throw new Error('Generación incompleta. Revisa los mensajes anteriores; no se elimina la carpeta generada.');
 }
