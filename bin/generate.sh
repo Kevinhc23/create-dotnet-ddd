@@ -12,7 +12,11 @@ DOCKER=${4:-yes}
 OPEN=${5:-yes}
 DATABASE=${6:-none}
 MEDIATR=${7:-no}
+ARCH=${8:-yes}
+MODE=${9:-custom}
 [[ "$MEDIATR" =~ ^(yes|no)$ ]] || { echo 'MediatR: yes o no.' >&2; exit 1; }
+[[ "$ARCH" =~ ^(yes|no)$ ]] || { echo 'Pruebas de arquitectura: yes o no.' >&2; exit 1; }
+[[ "$MODE" =~ ^(simple|full|custom)$ ]] || { echo 'Modo: simple, full o custom.' >&2; exit 1; }
 [[ "$DATABASE" =~ ^(none|postgres|sqlserver)$ ]] || { echo 'Base de datos no válida: none, postgres o sqlserver.' >&2; exit 1; }
 [[ "$NAME" =~ ^[A-Za-z][A-Za-z0-9]*([.][A-Za-z][A-Za-z0-9]*|-[A-Za-z0-9]+)*$ ]] || exit 1
 [[ "$REPO" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || exit 1
@@ -63,7 +67,9 @@ for LAYER in Domain Application Infrastructure; do
   dotnet new classlib -n "$CODE.$LAYER" -o "src/$CODE.$LAYER" -f net10.0 --no-restore
 done
 dotnet new webapi -n "$CODE.Api" -o "src/$CODE.Api" -f net10.0 --no-restore
-for TEST in Domain.UnitTests Application.UnitTests IntegrationTests ArchitectureTests; do
+TEST_PROJECTS=(Domain.UnitTests Application.UnitTests IntegrationTests)
+[[ "$ARCH" == yes ]] && TEST_PROJECTS+=(ArchitectureTests)
+for TEST in "${TEST_PROJECTS[@]}"; do
   dotnet new xunit -n "$CODE.$TEST" -o "tests/$CODE.$TEST" -f net10.0 --no-restore
 done
 dotnet sln "$NAME.sln" add src/*/*.csproj tests/*/*.csproj
@@ -76,9 +82,11 @@ ref "src/$CODE.Api" "src/$CODE.Infrastructure"
 ref "tests/$CODE.Domain.UnitTests" "src/$CODE.Domain"
 ref "tests/$CODE.Application.UnitTests" "src/$CODE.Application"
 ref "tests/$CODE.IntegrationTests" "src/$CODE.Api"
-for LAYER in Domain Application Infrastructure Api; do
-  ref "tests/$CODE.ArchitectureTests" "src/$CODE.$LAYER"
-done
+if [[ "$ARCH" == yes ]]; then
+  for LAYER in Domain Application Infrastructure Api; do
+    ref "tests/$CODE.ArchitectureTests" "src/$CODE.$LAYER"
+  done
+fi
 # Los paquetes de Microsoft se fijan a la línea 10: el proyecto es net10.0.
 add_package() { dotnet add "$1" package "$2" --version "${3:-10.0.*}"; }
 add_package "src/$CODE.Application" Microsoft.Extensions.DependencyInjection.Abstractions
@@ -107,14 +115,16 @@ for DIR in Persistence/Configurations Persistence/Repositories Persistence/Migra
 for DIR in Endpoints Middlewares Extensions; do mkdir -p "src/$CODE.Api/$DIR"; done
 
 echo 'Copiando el código base...'
-python3 - "$TEMPLATES" "$CODE" "$USE_PROVIDER" "$VARIANT" "$APP_VARIANT" <<'PY'
+python3 - "$TEMPLATES" "$CODE" "$USE_PROVIDER" "$ARCH" "$VARIANT" "$APP_VARIANT" <<'PY'
 import sys
 from pathlib import Path
-templates, code, use_provider, *variants = Path(sys.argv[1]), *sys.argv[2:]
+templates, code, use_provider, arch, *variants = Path(sys.argv[1]), *sys.argv[2:]
 # plantilla src/Domain/X.cs -> src/<CODE>.Domain/X.cs
 for layer in ('common', *variants):
     for source in sorted((templates / layer).rglob('*.cs')):
         area, project, *rest = source.relative_to(templates / layer).parts
+        if project == 'ArchitectureTests' and arch == 'no':
+            continue
         target = Path(area, f'{code}.{project}', *rest)
         target.parent.mkdir(parents=True, exist_ok=True)
         text = source.read_text(encoding='utf-8')
@@ -373,10 +383,11 @@ dotnet ef migrations add NombreDelCambio -p src/$CODE.Infrastructure -s src/$COD
 
 La contraseña local es solo para desarrollo. \`DB_PASSWORD\` cambia la de los contenedores y \`DB_PORT\` el puerto publicado; si los cambias, ajusta también \`ConnectionStrings__Database\`."
 fi
+case "$MODE" in simple) MODE_LABEL=Sencillo ;; full) MODE_LABEL=Completo ;; *) MODE_LABEL=Personalizado ;; esac
 cat > README.md <<EOF
 # $NAME
 
-API .NET 10 con DDD y Clean Architecture.
+API .NET 10 con DDD y Clean Architecture. Generado con el modo $MODE_LABEL.
 
 ## Ejecutar
 
