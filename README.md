@@ -8,12 +8,13 @@ npm create dotnet-ddd@latest
 
 ```text
 Nombre de la solución: mi-app
-Carpeta del repositorio (Enter = mi-app):
-Base de datos
-❯ PostgreSQL
-  SQL Server
-  Ninguna (en memoria)
+Modo
+❯ Sencillo      capas DDD, en memoria, sin Docker ni CI
+  Completo      PostgreSQL, MediatR, Docker y GitHub Actions
+  Personalizado eliges cada opción
 ```
+
+La carpeta del proyecto se llama igual que el nombre.
 
 Al terminar:
 
@@ -34,9 +35,17 @@ Abre http://localhost:5080/swagger y prueba la API.
 
 La primera generación necesita internet para descargar los paquetes NuGet.
 
-## Opciones
+## Modos
 
-Escribes el nombre de la solución y la carpeta; lo demás se elige con las flechas y Enter.
+| Modo | Qué genera |
+|---|---|
+| Sencillo | Las cuatro capas con servicios de aplicación y repositorio en memoria. Sin Docker ni CI. Incluye pruebas de dominio, aplicación e integración (sin las de arquitectura). |
+| Completo | PostgreSQL, MediatR (CQRS), Docker y Compose, GitHub Actions y todas las pruebas. |
+| Personalizado | Te pregunta cada opción, una a una (tabla siguiente). |
+
+## Opciones del modo Personalizado
+
+Escribes el nombre de la solución; lo demás se elige con las flechas y Enter.
 
 | Pregunta | Opciones |
 |---|---|
@@ -45,6 +54,29 @@ Escribes el nombre de la solución y la carpeta; lo demás se elige con las flec
 | CI/CD | Azure DevOps, GitHub Actions, Ninguno |
 | Docker y Compose | Sí, No |
 | Abrir VS Code al terminar | Sí, No |
+
+## Sin preguntas (flags)
+
+También puedes saltarte el menú, por ejemplo en scripts o CI:
+
+```sh
+npm create dotnet-ddd@latest mi-app -- --mode=simple
+npm create dotnet-ddd@latest mi-app -- --mode=full --db=sqlserver --open=no
+npm create dotnet-ddd@latest mi-app -- --yes
+```
+
+| Flag | Valores |
+|---|---|
+| `--mode` | `simple`, `full`, `custom` |
+| `--db` | `none`, `postgres`, `sqlserver` |
+| `--mediatr` | `yes`, `no` |
+| `--ci` | `azure`, `github`, `none` |
+| `--docker` | `yes`, `no` |
+| `--open` | `yes`, `no` |
+| `--yes` | No pregunta: lo que falte usa los valores base (en memoria, sin MediatR, Docker ni CI) |
+| `--dry-run` | Muestra la configuración y no genera nada |
+
+Los flags pisan los valores del modo. Todos usan la forma `--flag=valor`.
 
 El nombre admite puntos y guiones. Con guiones, el archivo `.sln` conserva el nombre y el código usa PascalCase: `mi-app` genera `mi-app.sln` y `MiApp.Domain`.
 
@@ -113,6 +145,8 @@ El generador no sobrescribe carpetas existentes. Si algo falla, deja los archivo
 ```sh
 npm link            # usa la copia local como create-dotnet-ddd
 npm pack --dry-run  # revisa qué se publicaría
+npm test            # lógica de modos y CLI
+E2E=1 npm test      # además genera proyectos reales (necesita .NET 10 e internet)
 ```
 
 El código C# generado está en `bin/templates/`: `common/` siempre, más `memory/` o `database/`, y `services/` o `mediatr/`. `__CODE__` se sustituye por el nombre del proyecto.
