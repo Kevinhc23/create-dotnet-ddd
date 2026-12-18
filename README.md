@@ -89,7 +89,7 @@ mi-app/
 │   ├── MiApp.Domain/           Entities, ValueObjects, Events, Exceptions, Repositories, Common/Guards
 │   ├── MiApp.Application/      DTOs, Common y Services (o Features con MediatR)
 │   ├── MiApp.Infrastructure/   Persistence
-│   └── MiApp.Api/              Endpoints, Middlewares, Extensions
+│   └── MiApp.Api/              Endpoints, Middlewares, Extensions, Responses
 └── tests/
     ├── MiApp.Domain.UnitTests/
     ├── MiApp.Application.UnitTests/
@@ -99,7 +99,7 @@ mi-app/
 
 Las dependencias apuntan hacia dentro: Api → Application e Infrastructure, Infrastructure → Application → Domain. Las pruebas de arquitectura comprueban que Domain y Application no dependan de las capas exteriores.
 
-Además incluye Central Package Management, errores en formato ProblemDetails y un README propio con la nomenclatura.
+Además incluye Central Package Management, respuestas con un contrato único (`code`, `message`, `data` y `error`) y un README propio con la nomenclatura.
 
 ## API de ejemplo
 
@@ -121,6 +121,24 @@ curl -X POST http://localhost:5080/api/products \
 ```
 
 Swagger (`/swagger`) y el documento OpenAPI (`/openapi/v1.json`) se publican solo en el entorno Development.
+
+### Contrato de respuesta
+
+Todas las respuestas, de éxito o de error, tienen la misma forma (`ApiResponse<T>`, en `MiApp.Api/Responses`):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `code` | número | Código HTTP de la respuesta |
+| `message` | texto | Resumen corto |
+| `data` | objeto, lista o `null` | La carga útil; `null` si no hay |
+| `error` | lista de textos | Opcional: solo aparece cuando hay fallos |
+
+```json
+{ "code": 200, "message": "OK", "data": { "id": "…", "name": "Teclado", "price": 10.5, "currency": "USD" } }
+{ "code": 404, "message": "No encontrado", "data": null, "error": ["No existe Product con id '…'."] }
+```
+
+`GlobalExceptionHandler` produce los errores: 400 con el motivo en `error` para las reglas de dominio, 404 para lo que no existe y 500 con un mensaje genérico, sin detalles internos. `DELETE` responde 200 con `data: null`.
 
 ## Base de datos
 
