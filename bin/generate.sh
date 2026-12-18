@@ -112,7 +112,7 @@ find src -name '*.http' -delete
 for DIR in Entities ValueObjects Events Exceptions Repositories Common/Guards Services; do mkdir -p "src/$CODE.Domain/$DIR"; done
 for DIR in DTOs "$APP_DIR" Common; do mkdir -p "src/$CODE.Application/$DIR"; done
 for DIR in Persistence/Configurations Persistence/Repositories Persistence/Migrations Security Caching Services; do mkdir -p "src/$CODE.Infrastructure/$DIR"; done
-for DIR in Endpoints Middlewares Extensions; do mkdir -p "src/$CODE.Api/$DIR"; done
+for DIR in Endpoints Middlewares Extensions Responses; do mkdir -p "src/$CODE.Api/$DIR"; done
 
 echo 'Copiando el código base...'
 python3 - "$TEMPLATES" "$CODE" "$USE_PROVIDER" "$ARCH" "$VARIANT" "$APP_VARIANT" <<'PY'
@@ -411,9 +411,27 @@ Pruebas: \`dotnet test\`. Docker (si se incluyó): \`docker compose up --build\`
 | \`$CODE.Domain\` | \`Entities\`, \`ValueObjects\`, \`Events\`, \`Exceptions\`, \`Repositories\` (interfaces), \`Common/Guards\` |
 | \`$CODE.Application\` | $APP_FOLDERS |
 | \`$CODE.Infrastructure\` | \`Persistence\` (repositorios y, con base de datos, configuraciones y migraciones) |
-| \`$CODE.Api\` | \`Endpoints\`, \`Middlewares\`, \`Extensions\` |
+| \`$CODE.Api\` | \`Endpoints\`, \`Middlewares\`, \`Extensions\`, \`Responses\` |
 
 Dependencias: Api → Application e Infrastructure; Infrastructure → Application → Domain. Domain no depende de nadie.
+
+## Respuestas de la API
+
+Toda respuesta, de éxito o de error, usa \`ApiResponse<T>\` (\`$CODE.Api/Responses\`):
+
+| Campo | Descripción |
+|---|---|
+| \`code\` | Código HTTP de la respuesta |
+| \`message\` | Resumen corto |
+| \`data\` | La carga útil; \`null\` si no hay |
+| \`error\` | Opcional: lista de textos, solo cuando hay fallos |
+
+\`\`\`json
+{ "code": 200, "message": "OK", "data": { "id": "…", "name": "Teclado" } }
+{ "code": 404, "message": "No encontrado", "data": null, "error": ["No existe Product con id '…'."] }
+\`\`\`
+
+\`GlobalExceptionHandler\` produce los errores (400 con el motivo, 404 y 500 genérico sin detalles internos). \`DELETE\` responde 200 con \`data: null\`.
 
 ## Nomenclatura
 
